@@ -62,10 +62,14 @@ The service expects CSV files with the following columns:
 
 ## Test API Endpoints
 
+**Note:** All endpoints are available under both `/api/ingestion/*` (service-specific prefix) and legacy paths for backward compatibility.
+
 ### 1. Get Service Info
 
 ```bash
 curl http://localhost:8000/api/info
+# or
+curl http://localhost:8000/api/ingestion/info
 ```
 
 Expected response:
@@ -78,10 +82,39 @@ Expected response:
 }
 ```
 
-### 2. List Ingested Sources
+### 2. Health Check
+
+```bash
+curl http://localhost:8000/api/health
+# or
+curl http://localhost:8000/api/ingestion/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "healthy",
+  "database_connected": true
+}
+```
+
+### 3. Diagnostics
+
+```bash
+curl http://localhost:8000/api/diagnostics
+# or
+curl http://localhost:8000/api/ingestion/diagnostics
+```
+
+Expected response includes system information, platform details, and component status.
+
+### 4. List Ingested Sources
 
 ```bash
 curl http://localhost:8000/admin/ingested-sources
+# or
+curl http://localhost:8000/api/ingestion/admin/ingested-sources
 ```
 
 Expected response (empty if no documents ingested yet):
@@ -90,12 +123,16 @@ Expected response (empty if no documents ingested yet):
 { "status": "success", "sources": [] }
 ```
 
-### 3. Upload CSV File
+### 5. Upload CSV File
 
 First, ensure you have a cleaned CSV file (e.g., `cleaned_data.csv`).
 
 ```bash
 curl -X POST http://localhost:8000/upload/csv \
+  -H "accept: application/json" \
+  -F "file=@./cleaned_data.csv"
+# or
+curl -X POST http://localhost:8000/api/ingestion/upload/csv \
   -H "accept: application/json" \
   -F "file=@./cleaned_data.csv"
 ```
@@ -111,12 +148,16 @@ Expected response:
 }
 ```
 
-### 4. Bulk CSV Ingestion (requires file paths on the server)
+### 6. Bulk CSV Ingestion (requires file paths on the server)
 
 This endpoint expects file paths accessible by the server. For local testing, place files in the `uploads` directory or provide absolute paths.
 
 ```bash
 curl -X POST http://localhost:8000/admin/ingest-csv \
+  -H "Content-Type: application/json" \
+  -d '{"csv_paths": ["/path/to/your/uploads/file1.csv", "/path/to/your/uploads/file2.csv"]}'
+# or
+curl -X POST http://localhost:8000/api/ingestion/admin/ingest-csv \
   -H "Content-Type: application/json" \
   -d '{"csv_paths": ["/path/to/your/uploads/file1.csv", "/path/to/your/uploads/file2.csv"]}'
 ```
@@ -136,8 +177,19 @@ Expected response:
 
 ## API Endpoints
 
-- `POST /upload/csv` - Upload CSV file
-- `POST /admin/ingest-csv` - Bulk CSV ingestion
-- `GET /admin/ingested-sources` - List ingested sources
-- `GET /api/health` - Health check
-- `GET /api/info` - Service info
+All endpoints are available under both `/api/ingestion/*` (service-specific prefix) and legacy paths.
+
+### Main Routes
+
+- `GET /api/info` or `GET /api/ingestion/info` - Get service information
+- `GET /api/health` or `GET /api/ingestion/health` - Health check endpoint
+- `GET /api/diagnostics` or `GET /api/ingestion/diagnostics` - System diagnostics
+
+### Upload Routes
+
+- `POST /upload/csv` or `POST /api/ingestion/upload/csv` - Upload and ingest CSV file
+
+### Admin Routes
+
+- `POST /admin/ingest-csv` or `POST /api/ingestion/admin/ingest-csv` - Bulk CSV ingestion from file paths
+- `GET /admin/ingested-sources` or `GET /api/ingestion/admin/ingested-sources` - List all ingested sources

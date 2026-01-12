@@ -37,16 +37,27 @@ class CSVIngestRequest(BaseModel):
 def ingest_cleaned_csv(
     csv_file_path: str,
     db: Session,
-    embedding_model
+    embedding_model,
+    source_file_name: str = None
 ) -> Dict[str, Any]:
     """
     Ingest cleaned CSV file into PostgreSQL (pgvector).
     CSV should have columns: remaining, notice_type, assessment_year, section, original_filename, processed_at
+    
+    Args:
+        csv_file_path: Path to the CSV file to ingest
+        db: Database session
+        embedding_model: Model for generating embeddings
+        source_file_name: The actual source filename (for file counting). If None, uses basename of csv_file_path
     """
     if not os.path.exists(csv_file_path):
         raise FileNotFoundError(f"CSV file not found: {csv_file_path}")
 
-    logger.info("📥 Starting CSV ingestion: %s", csv_file_path)
+    # Use the actual CSV filename as source_name for unique file tracking
+    if source_file_name is None:
+        source_file_name = os.path.basename(csv_file_path)
+    
+    logger.info("📥 Starting CSV ingestion: %s (source: %s)", csv_file_path, source_file_name)
 
     row_count = 0
 
@@ -73,9 +84,10 @@ def ingest_cleaned_csv(
                         "original_filename": original_filename,
                         "processed_at": row.get("processed_at", ""),
                         "source": "csv_ingestion",
-                        "source_name": original_filename or f"csv_row_{idx}",
+                        "source_name": source_file_name,  # Use actual CSV filename for unique tracking
                         "row_number": idx,
                         "file_type": "csv",
+                        "csv_source_file": source_file_name,  # Track the CSV file this row came from
                     }
                 )
 
@@ -121,10 +133,14 @@ def ingest_csv(req: CSVIngestRequest, db: Session = Depends(get_db)):
     
     try:
         for csv_path in req.csv_paths:
+            # Get the actual filename for unique tracking
+            csv_filename = os.path.basename(csv_path)
+            
             result = ingest_cleaned_csv(
                 csv_file_path=csv_path,
                 db=db,
-                embedding_model=embedding_model
+                embedding_model=embedding_model,
+                source_file_name=csv_filename  # Pass filename for unique file counting
             )
             results.append(result)
     except Exception as e:
