@@ -1,6 +1,9 @@
 from sqlalchemy.orm import Session
-from app import models
+from app.models import DocumentChunk, IngestionRun
+
 from typing import List, Dict, Optional
+from datetime import datetime
+from app.models.ingestion_run import IngestionRun
 
 
 def insert_document_chunk(
@@ -13,7 +16,7 @@ def insert_document_chunk(
     metadata = metadata or {}
     
     # Extract individual fields from metadata to populate model columns
-    chunk = models.DocumentChunk(
+    chunk = DocumentChunk(
         chunk_text=text,
         embedding=embedding,
         source_name=metadata.get("source") or metadata.get("source_name"),
@@ -39,3 +42,76 @@ def insert_document(
     """Insert a document chunk (alias for insert_document_chunk)."""
     return insert_document_chunk(db, content, embedding, metadata)
 
+# def create_ingestion_run(
+#     db,
+#     source: str,
+#     csv_name: str,
+#     embedding_model: str,
+#     embedding_dim: int,
+#     metadata: dict = None,
+# ):
+#     run = IngestionRun(
+#         source=source,
+#         csv_name=csv_name,
+#         status="started",
+#         embedding_model=embedding_model,
+#         embedding_dim=embedding_dim,
+#         run_metadata=metadata or {},
+#     )
+#     db.add(run)
+#     db.commit()
+#     db.refresh(run)
+#     return run
+
+def create_ingestion_run(
+    db,
+    source_type: str,
+    csv_filename: str,
+    embedding_model: str,
+    embedding_dim: int,
+    metadata: dict = None,
+):
+    run = IngestionRun(
+        source_type=source_type,
+        csv_filename=csv_filename,
+        status="started",
+        embedding_model=embedding_model,
+        embedding_dim=embedding_dim,
+        run_metadata=metadata or {},
+    )
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+def mark_ingestion_success(
+    db,
+    run_id: int,
+    files_processed: int,
+    rows_inserted: int,
+):
+    run = db.query(IngestionRun).filter(IngestionRun.id == run_id).first()
+    if not run:
+        return
+
+    run.status = "success"
+    run.files_processed = files_processed
+    run.rows_inserted = rows_inserted
+    run.finished_at = datetime.utcnow()
+    db.commit()
+
+
+def mark_ingestion_failed(
+    db,
+    run_id: int,
+    error_message: str,
+):
+    run = db.query(IngestionRun).filter(IngestionRun.id == run_id).first()
+    if not run:
+        return
+
+    run.status = "failed"
+    run.error_message = error_message[:2000]
+    run.finished_at = datetime.utcnow()
+    db.commit()

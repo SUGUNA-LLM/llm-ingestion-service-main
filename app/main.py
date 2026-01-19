@@ -12,10 +12,13 @@ from sqlalchemy import text
 from sentence_transformers import SentenceTransformer
 
 from app.database import engine
-from app import models
+from app.models import DocumentChunk, IngestionRun
+
 from app.routes import main as main_routes
 from app.routes import upload as upload_routes
 from app.routes import admin as admin_routes
+from app.database import Base
+from app import models  # VERY IMPORTANT
 
 # Setup logging
 logging.basicConfig(
@@ -98,6 +101,10 @@ app = FastAPI(
     description="Document ingestion and processing service for RAG system",
     lifespan=lifespan
 )
+@app.on_event("startup")
+def create_tables():
+    Base.metadata.create_all(bind=engine)
+
 
 # -------------------------------------------------
 # INCLUDE ROUTERS
