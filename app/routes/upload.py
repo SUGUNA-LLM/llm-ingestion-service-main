@@ -172,7 +172,7 @@ def upload_csv_from_s3(db: Session = Depends(get_db)):
             db=db,
             run_id=run.id,
             files_processed=len(processed_files),
-            rows_inserted=total_rows
+            rows_processed=total_rows
         )
 
         logger.info(

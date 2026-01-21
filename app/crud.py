@@ -4,7 +4,7 @@ from app.models import DocumentChunk, IngestionRun
 from typing import List, Dict, Optional
 from datetime import datetime
 from app.models.ingestion_run import IngestionRun
-
+from datetime import datetime
 
 def insert_document_chunk(
     db: Session,
@@ -89,7 +89,7 @@ def mark_ingestion_success(
     db,
     run_id: int,
     files_processed: int,
-    rows_inserted: int,
+    rows_processed: int,
 ):
     run = db.query(IngestionRun).filter(IngestionRun.id == run_id).first()
     if not run:
@@ -97,8 +97,8 @@ def mark_ingestion_success(
 
     run.status = "success"
     run.files_processed = files_processed
-    run.rows_inserted = rows_inserted
-    run.finished_at = datetime.utcnow()
+    run.rows_processed = rows_processed
+    run.completed_at = datetime.utcnow()
     db.commit()
 
 
@@ -113,5 +113,5 @@ def mark_ingestion_failed(
 
     run.status = "failed"
     run.error_message = error_message[:2000]
-    run.finished_at = datetime.utcnow()
+    run.completed_at = datetime.utcnow()
     db.commit()
